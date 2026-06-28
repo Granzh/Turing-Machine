@@ -3,12 +3,6 @@
 
 constexpr int Blank = -1;
 
-// PRINT
-
-template <typename... Xs> void print(Xs... xs) {
-  (std::cout << ... << xs) << "\n";
-}
-
 // TAPE
 
 template <int... xs> class Tape {
@@ -23,6 +17,24 @@ template <int... xs, int... ys> class Concatenate<Tape<xs...>, Tape<ys...>> {
 public:
   using type = Tape<xs..., ys...>;
   constexpr static int length = sizeof...(xs) + sizeof...(ys);
+};
+
+
+// PRINT
+
+template <typename... Xs> void print(Xs... xs) {
+  (std::cout << ... << xs) << "\n";
+}
+
+template<typename T>
+class PrintTape;
+
+template<int... xs>
+class PrintTape<Tape<xs...>> {
+public:
+    static void draw() {
+        print(xs...);
+    }
 };
 
 // Сделать ленту как LeftTape<...>, CurrentSymbol, RightTape<...>
@@ -137,13 +149,14 @@ public:
                                 typename Trans::next_state>>::result;
 };
 
-template <typename Config> class Run {
+template<typename Config>
+class Run {
 public:
-  using type = typename Run<typename Step<Config>::result>::type;
+    using type = typename Run<typename Step<Config>::result>::type;
 };
 
-template <typename Left, int Current, typename Right>
+template<typename Left, int Current, typename Right>
 class Run<MachineConfig<Left, Current, Right, Halt>> {
 public:
-  using type = MachineConfig<Left, Current, Right, Halt>;
+    using type = MachineConfig<Left, Current, Right, Halt>;
 };
