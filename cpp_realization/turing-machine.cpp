@@ -5,147 +5,133 @@ constexpr int Blank = -1;
 
 // PRINT
 
-template<typename... Xs>
-void print(Xs ...xs) {
-    (std::cout << ... << xs) << "\n";
+template <typename... Xs> void print(Xs... xs) {
+  (std::cout << ... << xs) << "\n";
 }
-
 
 // TAPE
 
-template<int... xs>
-class Tape {
+template <int... xs> class Tape {
 public:
-    using type = Tape<xs...>;
-    constexpr static int length = sizeof...(xs);
+  using type = Tape<xs...>;
+  constexpr static int length = sizeof...(xs);
 };
 
-template<typename Lhs, typename Rhs>
-class Concatenate;
+template <typename Lhs, typename Rhs> class Concatenate;
 
-template<int... xs, int... ys>
-class Concatenate<Tape<xs...>, Tape<ys...>> {
+template <int... xs, int... ys> class Concatenate<Tape<xs...>, Tape<ys...>> {
 public:
-    using type = Tape<xs..., ys...>;
-    constexpr static int length = sizeof...(xs) + sizeof...(ys);
+  using type = Tape<xs..., ys...>;
+  constexpr static int length = sizeof...(xs) + sizeof...(ys);
 };
 
 // Сделать ленту как LeftTape<...>, CurrentSymbol, RightTape<...>
 
-
 // Инвертирование ленты
-template<typename>
-class Invert;
+template <typename> class Invert;
 
-template<>
-class Invert<Tape<>> {
-    public:
-        using type = Tape<>;
+template <> class Invert<Tape<>> {
+public:
+  using type = Tape<>;
 };
 
-template<int x, int... xs>
-class Invert<Tape<x, xs...>> {
-    public:
-        using type = typename Concatenate<
-        typename Invert<Tape<xs...>>::type, Tape<x>>::type;
+template <int x, int... xs> class Invert<Tape<x, xs...>> {
+public:
+  using type =
+      typename Concatenate<typename Invert<Tape<xs...>>::type, Tape<x>>::type;
 };
 
 // Будем использовать две ленты левую и правую, левая будет инвертирована
 
-
 // Получение первого значения в ленте и остатка
-template<typename T> class First;
-template<typename T> class Lasts;
+template <typename T> class First;
+template <typename T> class Lasts;
 
-template<int first, int... rest>
-class First<Tape<first, rest...>>{
-    public:
-    constexpr static int value = first;
+template <int first, int... rest> class First<Tape<first, rest...>> {
+public:
+  constexpr static int value = first;
 };
 
-template<int first, int... rest>
-class Lasts<Tape<first, rest...>>{
-    public:
-    using type = Tape<rest...>;
+template <int first, int... rest> class Lasts<Tape<first, rest...>> {
+public:
+  using type = Tape<rest...>;
 };
 
-template<>
-class First<Tape<>> {
-    public:
-   constexpr static int value = Blank;
+template <> class First<Tape<>> {
+public:
+  constexpr static int value = Blank;
 };
 
-template<>
-class Lasts<Tape<>> {
-    public:
-        using type = Tape<>;
+template <> class Lasts<Tape<>> {
+public:
+  using type = Tape<>;
 };
 
 // Конфигурация машины Тьюринга
 
-template<typename Left, int Current, typename Right, typename State>
+template <typename Left, int Current, typename Right, typename State>
 class MachineConfig {
 public:
-    using left = Left;
-    constexpr static int current = Current;
-    using right = Right;
-    using state = State;
+  using left = Left;
+  constexpr static int current = Current;
+  using right = Right;
+  using state = State;
 };
 
 // Переходики
 
-template<typename Config, int NewCurrent, typename NewState>
+template <typename Config, int NewCurrent, typename NewState>
 class RewriteCurrentAndMoveRight;
 
-template<typename Left, int Current, typename Right, typename State, int NewCurrent, typename NewState>
-class RewriteCurrentAndMoveRight<MachineConfig<Left, Current, Right, State>, NewCurrent, NewState>{
+template <typename Left, int Current, typename Right, typename State,
+          int NewCurrent, typename NewState>
+class RewriteCurrentAndMoveRight<MachineConfig<Left, Current, Right, State>,
+                                 NewCurrent, NewState> {
 public:
-    using result = MachineConfig<
-        typename Concatenate<Tape<NewCurrent>, Left>::type,
+  using result =
+      MachineConfig<typename Concatenate<Tape<NewCurrent>, Left>::type,
 
-        First<Right>::value,
+                    First<Right>::value,
 
-        typename Lasts<Right>::type,
+                    typename Lasts<Right>::type,
 
-        NewState
-    >;
+                    NewState>;
 };
 
-template<typename Config, int NewCurrent, typename NewState>
+template <typename Config, int NewCurrent, typename NewState>
 class RewriteCurrentAndMoveLeft;
 
-template<typename Left, int Current, typename Right, typename State, int NewCurrent, typename NewState>
-class RewriteCurrentAndMoveLeft<MachineConfig<Left, Current, Right, State>, NewCurrent, NewState>{
+template <typename Left, int Current, typename Right, typename State,
+          int NewCurrent, typename NewState>
+class RewriteCurrentAndMoveLeft<MachineConfig<Left, Current, Right, State>,
+                                NewCurrent, NewState> {
 public:
-    using result = MachineConfig<
-        typename Lasts<Left>::type,
+  using result =
+      MachineConfig<typename Lasts<Left>::type,
 
-        First<Left>::value,
+                    First<Left>::value,
 
-        typename Concatenate<Tape<NewCurrent>, Right>::type,
+                    typename Concatenate<Tape<NewCurrent>, Right>::type,
 
-        NewState
-    >;
+                    NewState>;
 };
 
 struct MoveLeft {};
 struct MoveRight {};
 
-template<typename State, int Symbol>
-class Transition;
+template <typename State, int Symbol> class Transition;
 // Transition дальше специализируем для каждого правила
 // Пример: {using write = ...; using direction = ...; using next_state = ...;}
 
-template<typename Config>
-class Step {
+template <typename Config> class Step {
 public:
-    using Trans = Transition<typename Config::state, Config::current>;
-    using dir = typename Trans::direction;
+  using Trans = Transition<typename Config::state, Config::current>;
+  using dir = typename Trans::direction;
 
-    using result = typename std::conditional_t<
-        std::is_same_v<dir, MoveRight>,
-        RewriteCurrentAndMoveRight<Config, Trans::write, typename Trans::next_state>,
-        RewriteCurrentAndMoveLeft<Config, Trans::write, typename Trans::next_state>
-    >::result;
-
+  using result = typename std::conditional_t<
+      std::is_same_v<dir, MoveRight>,
+      RewriteCurrentAndMoveRight<Config, Trans::write,
+                                 typename Trans::next_state>,
+      RewriteCurrentAndMoveLeft<Config, Trans::write,
+                                typename Trans::next_state>>::result;
 };
