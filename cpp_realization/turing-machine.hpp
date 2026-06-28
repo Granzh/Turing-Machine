@@ -19,22 +19,17 @@ public:
   constexpr static int length = sizeof...(xs) + sizeof...(ys);
 };
 
-
 // PRINT
 
 template <typename... Xs> void print(Xs... xs) {
   (std::cout << ... << xs) << "\n";
 }
 
-template<typename T>
-class PrintTape;
+template <typename T> class PrintTape;
 
-template<int... xs>
-class PrintTape<Tape<xs...>> {
+template <int... xs> class PrintTape<Tape<xs...>> {
 public:
-    static void draw() {
-        print(xs...);
-    }
+  static void draw() { print(xs...); }
 };
 
 // Сделать ленту как LeftTape<...>, CurrentSymbol, RightTape<...>
@@ -130,6 +125,7 @@ public:
 
 struct MoveLeft {};
 struct MoveRight {};
+struct MoveStay {};
 struct Halt {};
 
 template <typename State, int Symbol> class Transition;
@@ -149,14 +145,13 @@ public:
                                 typename Trans::next_state>>::result;
 };
 
-template<typename Config>
-class Run {
+template <typename Config> class Run {
 public:
-    using type = typename Run<typename Step<Config>::result>::type;
+  using type = typename Run<typename Step<Config>::result>::type;
 };
 
-template<typename Left, int Current, typename Right>
+template <typename Left, int Current, typename Right>
 class Run<MachineConfig<Left, Current, Right, Halt>> {
 public:
-    using type = MachineConfig<Left, Current, Right, Halt>;
+  using type = MachineConfig<Left, Current, Right, Halt>;
 };
