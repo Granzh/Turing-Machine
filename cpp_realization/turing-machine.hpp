@@ -118,6 +118,7 @@ public:
 
 struct MoveLeft {};
 struct MoveRight {};
+struct Halt {};
 
 template <typename State, int Symbol> class Transition;
 // Transition дальше специализируем для каждого правила
@@ -134,4 +135,15 @@ public:
                                  typename Trans::next_state>,
       RewriteCurrentAndMoveLeft<Config, Trans::write,
                                 typename Trans::next_state>>::result;
+};
+
+template <typename Config> class Run {
+public:
+  using type = typename Run<typename Step<Config>::result>::type;
+};
+
+template <typename Left, int Current, typename Right>
+class Run<MachineConfig<Left, Current, Right, Halt>> {
+public:
+  using type = MachineConfig<Left, Current, Right, Halt>;
 };
