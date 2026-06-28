@@ -21,15 +21,20 @@ public:
 
 // PRINT
 
-template <typename... Xs> void print(Xs... xs) {
-  (std::cout << ... << xs) << "\n";
+template <int x> void print_symbol() {
+  if constexpr (x != Blank) {
+    std::cout << x;
+  }
 }
 
 template <typename T> class PrintTape;
 
 template <int... xs> class PrintTape<Tape<xs...>> {
 public:
-  static void draw() { print(xs...); }
+  static void draw() {
+    (print_symbol<xs>(), ...);
+    std::cout << "\n";
+  }
 };
 
 // Сделать ленту как LeftTape<...>, CurrentSymbol, RightTape<...>
@@ -123,6 +128,13 @@ public:
                     NewState>;
 };
 
+template <typename Config, int NewCurrent, typename NewState>
+class RewriteCurrentAndMoveStay {
+public:
+  using result = MachineConfig<typename Config::left, NewCurrent,
+                               typename Config::right, NewState>;
+};
+
 struct MoveLeft {};
 struct MoveRight {};
 struct MoveStay {};
@@ -141,8 +153,12 @@ public:
       std::is_same_v<dir, MoveRight>,
       RewriteCurrentAndMoveRight<Config, Trans::write,
                                  typename Trans::next_state>,
-      RewriteCurrentAndMoveLeft<Config, Trans::write,
-                                typename Trans::next_state>>::result;
+      typename std::conditional_t<
+          std::is_same_v<dir, MoveLeft>,
+          RewriteCurrentAndMoveLeft<Config, Trans::write,
+                                    typename Trans::next_state>,
+          RewriteCurrentAndMoveStay<Config, Trans::write,
+                                    typename Trans::next_state>>>::result;
 };
 
 template <typename Config> class Run {
