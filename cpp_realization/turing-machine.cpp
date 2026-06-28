@@ -1,4 +1,5 @@
 #include <iostream>
+#include <type_traits>
 
 constexpr int Blank = -1;
 
@@ -127,6 +128,24 @@ public:
     >;
 };
 
+struct MoveLeft {};
+struct MoveRight {};
 
 template<typename State, int Symbol>
 class Transition;
+// Transition дальше специализируем для каждого правила
+// Пример: {using write = ...; using direction = ...; using next_state = ...;}
+
+template<typename Config>
+class Step {
+public:
+    using Trans = Transition<typename Config::state, Config::current>;
+    using dir = typename Trans::direction;
+
+    using result = typename std::conditional_t<
+        std::is_same_v<dir, MoveRight>,
+        RewriteCurrentAndMoveRight<Config, Trans::write, typename Trans::next_state>,
+        RewriteCurrentAndMoveLeft<Config, Trans::write, typename Trans::next_state>
+    >::result;
+
+};
