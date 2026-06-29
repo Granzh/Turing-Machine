@@ -1,3 +1,6 @@
+#ifndef TURING_MACHINE_HPP
+#define TURING_MACHINE_HPP
+
 #include <iostream>
 #include <type_traits>
 
@@ -36,8 +39,6 @@ public:
     std::cout << "\n";
   }
 };
-
-// Сделать ленту как LeftTape<...>, CurrentSymbol, RightTape<...>
 
 // Инвертирование ленты
 template <typename> class Invert;
@@ -171,3 +172,5 @@ class Run<MachineConfig<Left, Current, Right, Halt>> {
 public:
   using type = MachineConfig<Left, Current, Right, Halt>;
 };
+
+#endif
